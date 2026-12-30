@@ -62,7 +62,7 @@ All 50 agents face the same seeded sequence of object positions. An episode ends
 
 After evaluation, neat-python performs selection, crossover, mutation and speciation. The next generation repeats the process. Fitness can fluctuate or plateau. Improvement is not guaranteed, and performance on one fixed scenario can overfit that scenario. Change the seed and episode length to explore this effect.
 
-A sample run with seed 42 and eight objects per episode reached best fitness 36.06 by generation 14, from 7.72 in generation 0. It had 14 species at generation 14. This is one run on the training scenario and does not establish generalization.
+The included `experiments/sample-seed42.jsonl` records a run with seed 42 and eight objects per episode. Best fitness rose from 7.72 in generation 0 to 36.06 in generation 14. It had 14 species at generation 14. This is one run on the training scenario and does not establish generalization.
 
 ## Reading the viewer
 

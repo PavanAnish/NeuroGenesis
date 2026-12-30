@@ -43,13 +43,14 @@ def run_ui(seed, objects):
             return evo.archive[generation]
         return [g for _, g in sorted(evo.population.population.items())]
 
-    def select(index):
+    def select(index, reset_preview=False):
         nonlocal selected, agent, genome, preview_env
         pool = choices()
         selected = index % len(pool)
         genome = pool[selected]
         agent = Agent(genome, evo.config)
-        preview_env = Environment(seed)
+        if reset_preview:
+            preview_env = Environment(seed)
 
     def reset_jobs():
         nonlocal jobs, cursor
@@ -68,7 +69,7 @@ def run_ui(seed, objects):
             running = False
             human = False
             reset_jobs()
-            select(0)
+            select(0, reset_preview=True)
         elif cmd == 'restart':
             running = False
             reset_jobs()
@@ -110,7 +111,7 @@ def run_ui(seed, objects):
                 running = False
                 generation = len(evo.archive)-1
                 reset_jobs()
-                select(0)
+                select(0, reset_preview=True)
             except ValueError as exc:
                 print(exc)
 
