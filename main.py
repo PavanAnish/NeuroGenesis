@@ -61,6 +61,8 @@ def run_ui(seed, objects):
         nonlocal running, human, show_game, activations, weights, speed, generation, species_view
         nonlocal evo, jobs, cursor
         if cmd == 'run':
+            if human:
+                show_game = True
             running = not running if not evo.finished else False
             human = False
         elif cmd == 'reset':
@@ -102,6 +104,7 @@ def run_ui(seed, objects):
             show_game = not show_game
         elif cmd == 'human':
             human = not human
+            show_game = True
             running = False
         elif cmd == 'save':
             evo.save(CHECKPOINT)
@@ -210,7 +213,7 @@ def run_ui(seed, objects):
         items = [('Pause' if running else 'Start', 'run'), ('Reset', 'reset'), ('Speed', 'speed'),
                  ('◀', 'prev'), ('▶', 'next'), ('Best', 'best'), ('Random', 'random'),
                  ('Older', 'older'), ('Newer', 'newer'), ('Signals', 'signals'),
-                 ('Weights', 'weights'), ('Species', 'species'), ('Game', 'render'), ('Human', 'human'),
+                 ('Weights', 'weights'), ('Species', 'species'), ('Game', 'render'), ('Agent' if human else 'Human', 'human'),
                  ('Save', 'save'), ('Load', 'load'), ('Restart gen', 'restart')]
         x = 20
         for label, cmd in items:
