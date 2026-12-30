@@ -169,24 +169,33 @@ def run_ui(seed, objects):
         else:
             direction = agent.action(preview_env)
         preview_env.step(direction)
-        screen.fill((13, 17, 27))
-        L = lambda text, x, y, color=(229, 231, 235): dashboard.label(screen, font, text, x, y, color)
-        dashboard.label(screen, title, 'NEAT  /  Evolution Lab', 20, 12)
+        screen.fill(dashboard.BACKGROUND)
+        L = lambda text, x, y, color=dashboard.TEXT: dashboard.label(screen, font, text, x, y, color)
+        pygame.draw.rect(screen, dashboard.ACCENT, (20, 18, 5, 25), border_radius=3)
+        dashboard.label(screen, title, 'NEAT Evolution Lab', 34, 12)
         latest = evo.history[-1] if evo.history else None
-        L(f'Generation {evo.population.generation}     Population 50     Species {len(evo.population.species.species)}'
-          f'     Best {latest.best if latest else 0:.2f}     Average {latest.average if latest else 0:.2f}'
-          f'     Best ever {evo.best_ever if latest else 0:.2f}', 20, 55)
+        status = 'Human' if human else ('Running' if running else 'Paused')
+        status_color = (22, 199, 132) if running else dashboard.MUTED
+        pygame.draw.circle(screen, status_color, (1240, 29), 5)
+        dashboard.label(screen, small, status, 1250, 21, status_color)
+        x = 20
+        for caption, value in [('Generation', evo.population.generation), ('Population', 50),
+                               ('Species', len(evo.population.species.species)),
+                               ('Best', f'{latest.best if latest else 0:.2f}'),
+                               ('Average', f'{latest.average if latest else 0:.2f}'),
+                               ('Best ever', f'{evo.best_ever if latest else 0:.2f}')]:
+            x = dashboard.stat_chip(screen, small, caption, value, x, 54)
         left = pygame.Rect(20, 94, 630, 520)
         right = pygame.Rect(665, 94, 635, 520)
         dashboard.panel(screen, left)
         dashboard.panel(screen, right)
-        L('Game  /  ' + ('Keyboard' if human else 'Agent preview'), 34, 105)
+        L('Game  /  ' + ('Keyboard' if human else 'Agent preview'), 34, 105, dashboard.ACCENT)
         game_rect = pygame.Rect(34, 136, 602, 451)
         if show_game:
             renderer.draw_game(screen, preview_env, game_rect)
         L(f'Catches {preview_env.catches}   Misses {preview_env.misses}   Score {preview_env.score}'
           f'   Rate {preview_env.catch_rate:.0%}   Time {preview_env.steps/60:.1f}s', 34, 590)
-        L(f'Network  /  Agent {selected+1}  ·  ' + (f'Gen {generation}' if generation >= 0 else 'Initial population'), 680, 105)
+        L(f'Network  /  Agent {selected+1}  ·  ' + (f'Gen {generation}' if generation >= 0 else 'Initial population'), 680, 105, dashboard.ACCENT)
         if species_view:
             L('Species  /  Latest evaluated generation', 680, 145)
             if latest:
@@ -204,14 +213,23 @@ def run_ui(seed, objects):
         graph = pygame.Rect(20, 627, 760, 150)
         fitness_graph.draw(screen, evo.history, graph, small)
         dashboard.panel(screen, pygame.Rect(795, 627, 505, 150))
-        L(f'Evaluation {cursor}/{len(jobs)}   Speed {speed}×', 810, 636)
+        L(f'Evaluation  {cursor}/{len(jobs)}', 810, 636)
+        dashboard.label(screen, small, f'Speed {speed}x', 1200, 640, dashboard.MUTED)
+        track = pygame.Rect(810, 666, 470, 8)
+        pygame.draw.rect(screen, dashboard.BORDER, track, border_radius=4)
+        if jobs and cursor:
+            pygame.draw.rect(screen, dashboard.ACCENT, (track.x, track.y, int(track.width*cursor/len(jobs)), track.height),
+                             border_radius=4)
         if latest:
-            L(f'Total catches {latest.catches}/{latest.objects}', 810, 660)
+            rate = latest.catches / latest.objects if latest.objects else 0
+            L(f'Last generation  ·  Catch rate {rate:.0%}', 810, 688)
             sizes = ', '.join(f'{k}:{v["size"]}' for k, v in list(latest.species.items())[:5])
-            dashboard.label(screen, small, 'Species sizes  ' + sizes, 810, 690)
+            dashboard.label(screen, small, 'Species sizes  ' + sizes, 810, 718, dashboard.MUTED)
+        else:
+            dashboard.label(screen, small, 'Start evolution to evaluate the population.', 810, 692, dashboard.MUTED)
         buttons = []
         items = [('Pause' if running else 'Start', 'run'), ('Reset', 'reset'), ('Speed', 'speed'),
-                 ('◀', 'prev'), ('▶', 'next'), ('Best', 'best'), ('Random', 'random'),
+                 ('Prev', 'prev'), ('Next', 'next'), ('Best', 'best'), ('Random', 'random'),
                  ('Older', 'older'), ('Newer', 'newer'), ('Signals', 'signals'),
                  ('Weights', 'weights'), ('Species', 'species'), ('Game', 'render'), ('Agent' if human else 'Human', 'human'),
                  ('Save', 'save'), ('Load', 'load'), ('Restart gen', 'restart')]
@@ -219,8 +237,10 @@ def run_ui(seed, objects):
         for label, cmd in items:
             width = max(42, font.size(label)[0]+16)
             rect = pygame.Rect(x, 790, width, 32)
-            pygame.draw.rect(screen, (38, 49, 68), rect, border_radius=5)
-            dashboard.label(screen, font, label, x+8, 796)
+            active = ((cmd == 'human' and human) or (cmd == 'species' and species_view)
+                      or (cmd == 'render' and show_game) or (cmd == 'signals' and activations)
+                      or (cmd == 'weights' and weights))
+            dashboard.button(screen, font, rect, label, primary=cmd == 'run', active=active)
             buttons.append((rect, cmd))
             x += width+5
         dashboard.label(screen, small, 'Space run/pause   R reset   [ ] agent   B best   N random   G/H generation   '
